@@ -3,7 +3,15 @@
     <TargetFrameworks>net8.0;netstandard2.1</TargetFrameworks>
     <Deterministic>true</Deterministic>
     <IsPackable>true</IsPackable>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
+    <PackageId>Edos.Layout</PackageId>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/edizslmn1/Edos.Layout</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/edizslmn1/Edos.Layout</PackageProjectUrl>
+    <PackageTags>layout;widgets;dashboard;geometry;grid;snapping;collision;desktop</PackageTags>
+    <PackageReleaseNotes>First NuGet build. Includes the layout engine for .NET 8 and .NET Standard 2.1. See the repository for the interactive example and checks.</PackageReleaseNotes>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <PathMap>$(MSBuildProjectDirectory)=/_/src/Edos.Layout</PathMap>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>Edos Layout contributors</Authors>
     <Description>Deterministic placement, swapping and reflow of rectangular widgets in a work area.</Description>
@@ -11,5 +19,6 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
