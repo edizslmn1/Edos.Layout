@@ -1,26 +1,68 @@
+![Edos.Layout – a desktop widget board](https://raw.githubusercontent.com/edizslmn1/Edos.Layout/main/layout.svg)
+
 # Edos.Layout
 
-**0.1.0 · C# · .NET 8 and .NET Standard 2.1**  |  [Türkçe](README.tr.md)
+[**Try the live playground**](https://edizslmn1.github.io/Edos.Layout/#en) · [Türkçe](https://github.com/edizslmn1/Edos.Layout/blob/main/README.tr.md) · [Console example](https://github.com/edizslmn1/Edos.Layout/tree/main/sample) · [Report an issue](https://github.com/edizslmn1/Edos.Layout/issues/new)
 
-Place and rearrange rectangular cards without a UI framework. Edos.Layout grew out of a desktop widget manager. It computes positions in memory, leaving rendering, storage and display detection to the host.
+Arrange rectangular cards in a desktop widget manager or a dashboard. When a card grows, Edos.Layout moves its neighbours to make room. If the resize fails, every card keeps its previous position.
 
-A resize can displace other cards. When a change cannot be completed, the board keeps its previous positions.
+**C#  ·  .NET 8  ·  .NET Standard 2.1  ·  MIT  ·  No external packages**
 
-```text
-Swap two cards                       Grow Clock and move its neighbours
+## Try it in 30 seconds
 
-+-------+ +-------+ +-------+        +------------+       +-------+
-|Clock  | |Timer  | |Notes  |        |Clock       |       |Notes  |
-+-------+ +-------+ +-------+        |            |       +-------+
-                                     +------------+
-+-----------------+                  +-----------------+  +-------+
-|Music            |                  |Music            |  |Timer  |
-+-----------------+                  +-----------------+  +-------+
+Open the [playground](https://edizslmn1.github.io/Edos.Layout/#en) or open `index.html` from a local copy. Select **Clock**, click **Grow and move neighbours**, then **Test a failed resize**. Watch the board and the C# call under it. Drag cards or use the arrow keys. Try **Undo**, **Compact** and **Reset**.
+
+The browser demo uses a small JavaScript port of the board operations. The console sample runs the actual .NET library. No account or network connection is needed to run the local demo.
+
+## Install
+
+Download the package from [GitHub Releases](https://github.com/edizslmn1/Edos.Layout/releases), save it in a local folder called `packages` in your application directory and run the following command there.
+
+```sh
+dotnet add package Edos.Layout --version 0.1.1 --source ./packages
 ```
 
-## Try it locally
+You can also reference `src/Edos.Layout/Edos.Layout.csproj` directly. The repository's NuGet configuration clears external package feeds for offline development.
 
-Install the .NET 8 SDK and run these commands from the project root. The included NuGet configuration clears external package feeds. The sample and tests use SDK libraries only.
+## Make room for a card
+
+```csharp
+using System;
+using System.Drawing;
+using Edos.Layout;
+
+var board = new Board(new Rectangle(0, 0, 32, 22), gap: 1);
+board.TryAdd("Clock", new Size(8, 8), new Point(2, 2));
+board.TryAdd("Weather", new Size(8, 8), new Point(12, 2));
+
+if (board.TryResize("Clock", new Size(10, 9)))
+    Console.WriteLine(board.Tiles["Weather"].X); // 13
+
+bool fits = board.TryResize("Clock", new Size(32, 22));
+Console.WriteLine(fits);                       // False
+Console.WriteLine(board.Tiles["Weather"].X);   // 13
+```
+
+The board computes rectangles in memory. Your application owns rendering, display detection and storage. Keep all measurements in the same units and exclude reserved areas such as taskbars from the bounds.
+
+| Method | Behaviour |
+| --- | --- |
+| `TryAdd` | Finds a legal position near the target. Negative monitor origins are supported. |
+| `TryMove` | Set `exchange: true` for exact swaps. A positive `pitch` enables snap candidates from the grid, edges and neighbours. |
+| `TryResize` | Tries the existing corner, moves displaced tiles largest first, then tries relocating the selected card. |
+| `TryReflow` | Retains offsets when possible. The compact fallback places taller tiles first, in column order. |
+| `SlotSearch.TryFind` | Searches existing rectangles without a board. The caller handles any swap. |
+
+### Limits
+
+- IDs use ordinal, case-sensitive comparisons. `Tiles` reflects subsequent edits. Copy the entries to take a snapshot.
+- Nearest mode compares squared distances and breaks ties by X, then Y. Candidate edges keep the search independent of display resolution.
+- Worst-case search is cubic in the number of obstacles. Limit the number of tiles. Greedy packing may reject a layout even if a different global arrangement exists.
+- Use a board from one UI thread. Invalid geometry and negative gaps raise exceptions. A valid edit that cannot fit returns `false`.
+
+## Build and verify
+
+Run from the repository root with the .NET 8 SDK.
 
 ```sh
 dotnet build src/Edos.Layout -c Release
@@ -29,40 +71,12 @@ dotnet run --project sample -c Release
 dotnet run --project sample -c Release -- --interactive
 ```
 
-In interactive mode try `move Notes 26 0`, `size Clock 17 5`, `pack` and `quit`.
+In the console try `move Notes 26 0`, `size Clock 17 5`, `pack` and `quit`. The tests compare 3,000 seeded boards with exhaustive search and exercise 500 edits, including collisions, extreme coordinates and rollback.
 
-## Use a board
+## Feedback
 
-Reference `src/Edos.Layout/Edos.Layout.csproj` from your project. A board represents one usable work area in integer coordinates. Negative origins are supported.
+Working on a dashboard? Try your layout and [share a small reproducible example](https://github.com/edizslmn1/Edos.Layout/issues/new). Include the board size, gap, starting rectangles and expected positions. The playground can prefill an issue with synthetic card coordinates. Review the text before submitting.
 
-```csharp
-using System.Drawing;
-using Edos.Layout;
+[Contributing](https://github.com/edizslmn1/Edos.Layout/blob/main/CONTRIBUTING.md) · [Security](https://github.com/edizslmn1/Edos.Layout/blob/main/SECURITY.md) · [MIT license](https://github.com/edizslmn1/Edos.Layout/blob/main/LICENSE)
 
-var board = new Board(new Rectangle(-1280, 0, 1280, 720), gap: 12);
-board.TryAdd("clock", new Size(160, 160), new Point(-1280, 0));
-board.TryAdd("notes", new Size(160, 160), new Point(-1108, 0));
-
-if (board.TryMove("clock", new Point(-1108, 0), exchange: true))
-    Console.WriteLine(board.Tiles["notes"].Location);
-
-board.TryResize("notes", new Size(332, 160));
-board.TryReflow(new Rectangle(0, 0, 960, 600));
-```
-
-- Coordinates identify the top-left corner. Leave space for taskbars and margins when constructing the board. Keep all measurements in the same units.
-- Tile IDs use ordinal, case-sensitive comparison. Lookups in `Tiles` reflect the current layout. For a snapshot, copy those entries first.
-- `TryAdd` and `TryMove` choose a nearby legal position. Positive pitch selects grid, edge and neighbour snap candidates. Exchange is possible when two rectangles match exactly at the destination.
-- `TryResize` first tries to keep the selected corner fixed. It moves conflicting neighbours, largest first, then tries a different position for the selected tile if required.
-- `TryReflow` preserves offsets from the original work area where possible. Its fallback packs taller cards first, in column order. Greedy packing can fail even if a different global arrangement exists.
-- `SlotSearch.TryFind` also works with existing rectangles. With `allowSwap`, the host must handle the matching occupied rectangle. Use `Board` for automatic swaps.
-- Nearest mode compares squared distances. Ties favour lower X, then lower Y. The algorithm checks candidate edges, not every pixel. For n obstacles the worst case is cubic. Use small desktop or dashboard boards and bound input counts.
-- Invalid geometry and negative gaps throw argument exceptions. A valid edit that cannot fit returns false. A board is intended for one UI thread.
-
-## Checks
-
-The console tests include seeded, exhaustive comparisons on 3,000 small boards and 500 edit operations. They cover boundaries, exact gaps, negative origins, collisions, swaps, resize rollback, extreme target coordinates and monitor changes.
-
-## Scope and licensing
-
-The layout engine, console example and tests are available under the [MIT license](LICENSE). Development and testing used OpenAI Codex. The project does not bundle third-party packages.
+Development and testing used OpenAI Codex.
