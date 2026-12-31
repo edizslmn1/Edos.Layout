@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.pdb
+*.exe
+*.dll
+*.zip
+*.nupkg
+*.snupkg
+*.log
+.env
+.env.*
